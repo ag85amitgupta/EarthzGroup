@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Earthz — Data Flow Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --rust:#B5451B;--rust-pale:#FDF0EB;--rust-mid:#F0C4B0;
+  --black:#1A1A1A;--grey1:#4A4A4A;--grey2:#F5F3F1;--grey3:#DDDDDD;
+  --teal:#2D6B5E;--teal-pale:#EAF4F0;--teal-mid:#9FD4C8;
+  --purple:#5A3F80;--purple-pale:#F0EBF8;--purple-mid:#C4ABDF;
+  --gold:#8A6F30;--gold-pale:#FAF4E8;
+  --blue:#1A4A7A;--blue-pale:#E8F0F8;
+}
+body{font-family:'Jost',sans-serif;background:#F8F7F4;color:var(--black);padding:0;margin:0}
+.page{max-width:1200px;margin:0 auto;padding:48px 48px 80px}
+
+/* ── COVER ── */
+.cover{padding:48px 0 40px;border-bottom:2px solid var(--rust);margin-bottom:52px;display:flex;justify-content:space-between;align-items:flex-end}
+.cover-left .eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:0.16em;color:var(--rust);font-weight:500;margin-bottom:12px}
+.cover-left h1{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:600;color:var(--black);line-height:1.1;margin-bottom:8px}
+.cover-left .sub{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--grey1);font-style:italic}
+.cover-right{text-align:right;font-size:12px;color:var(--grey1);font-weight:300;line-height:1.9}
+
+/* ── SECTION HEADERS ── */
+.sec-label{font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:var(--rust);font-weight:500;margin-bottom:4px}
+.sec-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;color:var(--black);margin-bottom:8px}
+.sec-desc{font-size:13px;color:var(--grey1);font-weight:300;line-height:1.7;margin-bottom:32px;max-width:700px}
+.sec-rule{height:1px;background:var(--grey3);margin-bottom:36px}
+.section{margin-bottom:64px}
+
+/* ── MAIN FLOW DIAGRAM ── */
+.flow-diagram{position:relative;width:100%}
+
+/* Layer container */
+.layer-wrap{position:relative;margin-bottom:0;display:flex;align-items:stretch}
+.layer-spine{width:28px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:6px 0 0 6px;position:relative}
+.layer-spine-text{font-size:9px;text-transform:uppercase;letter-spacing:0.14em;font-weight:500;white-space:nowrap;transform:rotate(-90deg);color:white}
+.layer-inner{flex:1;border:1.5px dashed;border-left:none;border-radius:0 8px 8px 0;padding:24px 24px 24px 20px;position:relative}
+
+/* Layer colours */
+.lc-client .layer-spine{background:#1A1A1A}
+.lc-client .layer-inner{border-color:#AAAAAA;background:rgba(245,243,241,0.6)}
+.lc-ai .layer-spine{background:#B5451B}
+.lc-ai .layer-inner{border-color:#F0C4B0;background:rgba(253,240,235,0.5)}
+.lc-data .layer-spine{background:#2D6B5E}
+.lc-data .layer-inner{border-color:#9FD4C8;background:rgba(234,244,240,0.5)}
+.lc-output .layer-spine{background:#5A3F80}
+.lc-output .layer-inner{border-color:#C4ABDF;background:rgba(240,235,248,0.5)}
+
+/* Flow nodes */
+.flow-row{display:flex;align-items:center;gap:0;position:relative}
+.flow-row.center{justify-content:center}
+.node{border-radius:8px;padding:12px 16px;text-align:center;position:relative;flex-shrink:0}
+.node h4{font-size:12px;font-weight:500;color:var(--black);margin-bottom:3px;line-height:1.3}
+.node p{font-size:10px;color:var(--grey1);font-weight:300;line-height:1.45}
+
+/* Node colour variants */
+.n-client{background:#fff;border:1.5px solid #AAAAAA;width:180px}
+.n-ai{background:#fff;border:1.5px solid var(--rust-mid);width:180px}
+.n-ai-dark{background:#1A1A1A;border:1.5px solid #1A1A1A;width:200px}
+.n-ai-dark h4{color:#fff}.n-ai-dark p{color:rgba(255,255,255,0.65)}
+.n-data-primary{background:#fff;border:1.5px solid var(--teal-mid);width:180px;border-top:3px solid var(--teal)}
+.n-data-secondary{background:#fff;border:1.5px solid var(--teal-mid);width:180px}
+.n-output{background:#fff;border:1.5px solid var(--purple-mid);width:190px}
+.n-handover{background:#1A1A1A;border:1.5px solid #1A1A1A;width:280px;border-radius:8px}
+.n-handover h4{color:#fff}.n-handover p{color:rgba(255,255,255,0.65)}
+
+/* Gate diamond */
+.gate{width:90px;height:90px;flex-shrink:0;position:relative}
+.gate-inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.gate-diamond{width:72px;height:72px;transform:rotate(45deg);border-radius:4px}
+.gate-text{position:absolute;text-align:center;padding:4px}
+.gate-text .gnum{font-size:8px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500;display:block;margin-bottom:1px}
+.gate-text .glabel{font-size:9px;font-weight:400;line-height:1.2;display:block}
+
+.g-client .gate-diamond{background:#1A1A1A}
+.g-client .gate-text .gnum{color:rgba(255,255,255,0.6)}
+.g-client .gate-text .glabel{color:#fff}
+.g-ai .gate-diamond{background:var(--rust)}
+.g-ai .gate-text .gnum{color:rgba(255,255,255,0.7)}
+.g-ai .gate-text .glabel{color:#fff}
+.g-data .gate-diamond{background:var(--teal)}
+.g-data .gate-text .gnum{color:rgba(255,255,255,0.7)}
+.g-data .gate-text .glabel{color:#fff}
+.g-output .gate-diamond{background:var(--purple)}
+.g-output .gate-text .gnum{color:rgba(255,255,255,0.7)}
+.g-output .gate-text .glabel{color:#fff}
+
+/* Arrows / connectors */
+.arr-h{height:2px;background:var(--grey3);flex:1;position:relative;min-width:16px}
+.arr-h::after{content:'';position:absolute;right:-1px;top:-4px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--grey3)}
+.arr-h.rust{background:var(--rust)}.arr-h.rust::after{border-left-color:var(--rust)}
+.arr-h.teal{background:var(--teal)}.arr-h.teal::after{border-left-color:var(--teal)}
+.arr-h.purple{background:var(--purple)}.arr-h.purple::after{border-left-color:var(--purple)}
+
+.arr-v-wrap{display:flex;justify-content:center;padding:10px 0}
+.arr-v{display:flex;flex-direction:column;align-items:center;gap:3px}
+.arr-v-line{width:2px;background:var(--grey3);flex:1}
+.arr-v-dot{width:4px;height:4px;border-radius:50%}
+.arr-v-tip{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent}
+.arr-v-label{font-size:10px;color:var(--grey1);font-weight:300;letter-spacing:0.03em;margin:0 12px;text-align:center}
+
+/* Layer-to-layer connector */
+.layer-connector{display:flex;align-items:center;justify-content:center;padding:14px 0 14px 28px;gap:10px}
+
+/* Dashed feedback arrow (nudge) */
+.nudge-note{font-size:9px;color:var(--rust);font-style:italic;margin-top:6px;display:flex;align-items:center;gap:5px}
+.nudge-note::before{content:'↩';font-style:normal;font-size:11px}
+
+/* Badge */
+.badge{display:inline-block;font-size:8.5px;text-transform:uppercase;letter-spacing:0.08em;padding:3px 8px;border-radius:4px;margin-top:7px;font-weight:500}
+.badge-multi{background:var(--gold-pale);border:1px solid #D4A843;color:var(--gold)}
+.badge-gate-client{background:#1A1A1A;color:#fff}
+.badge-gate-ai{background:var(--rust);color:#fff}
+.badge-gate-data{background:var(--teal);color:#fff}
+.badge-gate-output{background:var(--purple);color:#fff}
+
+/* ── HANDOVER BRANCH ── */
+.branch-wrap{margin-top:32px}
+.branch-trigger{background:#fff;border:1.5px solid var(--purple-mid);border-radius:8px;padding:14px 20px;text-align:center;max-width:340px;margin:0 auto 0}
+.branch-trigger h4{font-size:12px;font-weight:500;color:var(--black);margin-bottom:3px}
+.branch-trigger p{font-size:10px;color:var(--grey1);font-weight:300}
+.branch-q{font-size:11px;font-weight:500;color:var(--purple);margin:14px auto;text-align:center}
+.branch-grid{display:grid;grid-template-columns:1fr 1px 1fr;gap:24px;margin-top:4px;align-items:start}
+.branch-divider-line{background:var(--grey3);align-self:stretch;margin-top:32px}
+.branch-card{border-radius:10px;overflow:hidden}
+.branch-head{padding:11px 18px;font-size:10px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500}
+.branch-body{padding:16px 18px;font-size:12px;line-height:1.65;color:var(--grey1);font-weight:300;border:1px solid;border-top:none}
+.branch-body strong{display:block;font-size:11px;font-weight:500;color:var(--black);margin-bottom:3px;margin-top:10px}
+.branch-body strong:first-child{margin-top:0}
+.byes .branch-head{background:var(--teal);color:#fff}.byes .branch-body{background:var(--teal-pale);border-color:var(--teal-mid)}
+.bno .branch-head{background:#4A4A4A;color:#fff}.bno .branch-body{background:var(--grey2);border-color:var(--grey3)}
+.branch-or{display:flex;justify-content:center;padding-top:80px;font-size:11px;color:var(--grey1);font-weight:300;letter-spacing:0.06em}
+
+/* ── GATES SECTION ── */
+.gates-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.gate-detail{border-radius:10px;overflow:hidden}
+.gd-head{padding:10px 14px;font-size:9px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500;color:#fff}
+.gd-body{padding:14px;font-size:11.5px;line-height:1.6;color:var(--grey1);font-weight:300;border-left:3px solid transparent}
+.gd-body b{display:block;font-size:10.5px;font-weight:500;color:var(--black);margin-bottom:2px;margin-top:8px}
+.gd-body b:first-child{margin-top:0}
+.gd1 .gd-head{background:#1A1A1A}.gd1 .gd-body{background:var(--grey2);border-color:#1A1A1A}
+.gd2 .gd-head{background:var(--rust)}.gd2 .gd-body{background:var(--rust-pale);border-color:var(--rust)}
+.gd3 .gd-head{background:var(--teal)}.gd3 .gd-body{background:var(--teal-pale);border-color:var(--teal)}
+.gd4 .gd-head{background:var(--purple)}.gd4 .gd-body{background:var(--purple-pale);border-color:var(--purple)}
+
+/* ── MULTI-SELECT SECTION ── */
+.ms-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ms-card{background:var(--gold-pale);border:1px solid #E8D8A0;border-radius:10px;padding:16px}
+.ms-card .ms-label{font-size:8.5px;text-transform:uppercase;letter-spacing:0.1em;color:var(--gold);font-weight:500;margin-bottom:6px}
+.ms-card h4{font-size:12px;font-weight:500;color:var(--black);margin-bottom:4px}
+.ms-card p{font-size:11px;color:var(--grey1);line-height:1.55;font-weight:300}
+
+/* ── DEPS SECTION ── */
+.dep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.dep-card{background:#fff;border:1px solid var(--grey3);border-radius:10px;padding:16px}
+.dep-card h4{font-size:12px;font-weight:500;color:var(--black);margin-bottom:4px}
+.dep-card p{font-size:11px;color:var(--grey1);line-height:1.55;font-weight:300}
+.dep-status{display:inline-block;font-size:8.5px;text-transform:uppercase;letter-spacing:0.08em;padding:3px 8px;border-radius:4px;margin-top:8px;font-weight:500;background:var(--rust-pale);color:var(--rust);border:1px solid var(--rust-mid)}
+
+/* ── FOOTER ── */
+.doc-footer{margin-top:60px;padding-top:16px;border-top:2px solid var(--rust);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--grey1);font-weight:300}
+
+/* Spacing utils */
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}
+.gap8{gap:8px}.gap12{gap:12px}.gap16{gap:16px}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- COVER -->
+  <div class="cover">
+    <div class="cover-left">
+      <div class="eyebrow">Earthz Group · PiP_AGI</div>
+      <h1>Data Flow &<br>System Architecture</h1>
+      <div class="sub">AI-Powered Property Discovery Platform</div>
+    </div>
+    <div class="cover-right">
+      Amit Gupta · AI Strategy Consultant · PiP_AGI<br>
+      April 2026 · Confidential · Prototype documentation
+    </div>
+  </div>
+
+  <!-- SECTION 1: MAIN FLOW -->
+  <div class="section">
+    <div class="sec-label">Section 01</div>
+    <div class="sec-title">End-to-end data flow</div>
+    <div class="sec-rule"></div>
+    <div class="sec-desc">Client input flows top-down through four layers. Diamond shapes are data gates — quality checkpoints that control what proceeds. Dashed borders enclose each logical layer. Dashed arrows indicate exception/feedback paths.</div>
+
+    <div class="flow-diagram">
+
+      <!-- ═══ CLIENT LAYER ═══ -->
+      <div class="layer-wrap lc-client">
+        <div class="layer-spine"><span class="layer-spine-text">Client layer</span></div>
+        <div class="layer-inner">
+
+          <!-- Row 1: entry → bot → gate 1 -->
+          <div class="flow-row" style="gap:0;align-items:center">
+            <div class="node n-client">
+              <h4>Client entry</h4>
+              <p>99acres · Referral · Direct</p>
+            </div>
+            <div class="arr-h" style="min-width:20px;max-width:40px"></div>
+            <div class="node n-client" style="width:200px">
+              <h4>Conversational bot</h4>
+              <p>20 intake questions · text only</p>
+              <div class="badge badge-multi" style="display:block;text-align:center">Multi-select on 6 questions</div>
+            </div>
+            <div class="arr-h" style="min-width:20px;max-width:40px"></div>
+            <div class="gate g-client">
+              <div class="gate-inner">
+                <div class="gate-diamond"></div>
+                <div class="gate-text">
+                  <span class="gnum">Gate 1</span>
+                  <span class="glabel">Profile<br>complete?</span>
+                </div>
+              </div>
+            </div>
+            <div style="flex:1"></div>
+          </div>
+
+          <!-- Nudge feedback label -->
+          <div style="margin-left:228px;margin-top:2px">
+            <div class="nudge-note">Incomplete profile — AI nudges buyer back (up to 3 prompts)</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- LAYER CONNECTOR 1→2 -->
+      <div class="layer-connector">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+          <div style="width:2px;height:14px;background:var(--rust)"></div>
+          <div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--rust)"></div>
+        </div>
+        <div style="font-size:10px;color:var(--grey1);font-weight:300;margin-left:8px">Structured buyer profile passed to AI layer · multi-select filters included</div>
+      </div>
+
+      <!-- ═══ AI LAYER ═══ -->
+      <div class="layer-wrap lc-ai">
+        <div class="layer-spine"><span class="layer-spine-text">AI layer</span></div>
+        <div class="layer-inner">
+
+          <div class="flow-row" style="gap:0;align-items:center">
+            <div class="node n-client" style="width:170px;border-color:var(--rust-mid)">
+              <h4>Profile builder</h4>
+              <p>Intent · Budget · Timeline<br>Vastu · NRI status · Drivers</p>
+            </div>
+            <div class="arr-h rust" style="min-width:16px;max-width:32px"></div>
+            <div class="node n-ai-dark" style="width:195px">
+              <h4>AI reasoning core</h4>
+              <p>Match scoring · Hard filters first<br>Query via API · PiP_AGI</p>
+            </div>
+            <div class="arr-h rust" style="min-width:16px;max-width:32px"></div>
+            <div class="gate g-ai">
+              <div class="gate-inner">
+                <div class="gate-diamond"></div>
+                <div class="gate-text">
+                  <span class="gnum">Gate 2</span>
+                  <span class="glabel">Matches<br>found?</span>
+                </div>
+              </div>
+            </div>
+            <div style="flex:1"></div>
+          </div>
+
+          <div style="margin-left:180px;margin-top:4px">
+            <div class="nudge-note" style="color:var(--rust)">No match — AI broadens parameters · Earthz team alerted</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- LAYER CONNECTOR 2→3 -->
+      <div class="layer-connector">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+          <div style="width:2px;height:14px;background:var(--teal)"></div>
+          <div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--teal)"></div>
+        </div>
+        <div style="font-size:10px;color:var(--grey1);font-weight:300;margin-left:8px">Data query dispatched · matched records returned to scoring engine</div>
+      </div>
+
+      <!-- ═══ DATA LAYER ═══ -->
+      <div class="layer-wrap lc-data">
+        <div class="layer-spine"><span class="layer-spine-text">Data layer</span></div>
+        <div class="layer-inner">
+
+          <div class="flow-row" style="gap:0;align-items:center">
+            <div class="node n-data-primary" style="width:200px">
+              <h4>Earthz internal DB</h4>
+              <p>Inventory · Pricing<br>Payment plans · RERA · Facing</p>
+              <div class="badge badge-gate-data" style="font-size:8px">Primary source</div>
+            </div>
+            <div class="arr-h teal" style="min-width:16px;max-width:28px"></div>
+            <div class="node n-data-secondary" style="width:185px">
+              <h4>Public sources</h4>
+              <p>99acres · MagicBricks<br>Batch scraped · Market context</p>
+              <div class="badge" style="background:var(--teal-pale);border:1px solid var(--teal-mid);color:var(--teal);font-size:8px">Secondary — indicative only</div>
+            </div>
+            <div class="arr-h teal" style="min-width:16px;max-width:28px"></div>
+            <div class="gate g-data">
+              <div class="gate-inner">
+                <div class="gate-diamond"></div>
+                <div class="gate-text">
+                  <span class="gnum">Gate 3</span>
+                  <span class="glabel">Data<br>fresh?</span>
+                </div>
+              </div>
+            </div>
+            <div style="flex:1"></div>
+          </div>
+
+          <div style="margin-top:10px;background:rgba(255,255,255,0.7);border:1px solid var(--teal-mid);border-radius:6px;padding:8px 12px;font-size:10px;color:var(--grey1);font-weight:300">
+            Data gate: Earthz internal DB updated manually by team. Public sources batch-refreshed weekly. Stale data → team alert, output held pending refresh.
+          </div>
+          <div style="margin-top:4px">
+            <div class="nudge-note" style="color:var(--teal)">Stale or incomplete data — refresh triggered · team notified</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- LAYER CONNECTOR 3→4 -->
+      <div class="layer-connector">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px">
+          <div style="width:2px;height:14px;background:var(--purple)"></div>
+          <div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--purple)"></div>
+        </div>
+        <div style="font-size:10px;color:var(--grey1);font-weight:300;margin-left:8px">Scored results returned · top 3 properties ranked</div>
+      </div>
+
+      <!-- ═══ OUTPUT LAYER ═══ -->
+      <div class="layer-wrap lc-output">
+        <div class="layer-spine"><span class="layer-spine-text">Output layer</span></div>
+        <div class="layer-inner">
+
+          <div class="flow-row" style="gap:0;align-items:center">
+            <div class="node n-output">
+              <h4>Shortlist output</h4>
+              <p>Top 3 properties · Match score<br>Active filters shown to buyer</p>
+            </div>
+            <div class="arr-h purple" style="min-width:16px;max-width:28px"></div>
+            <div class="node n-output" style="width:200px">
+              <h4>Comparison view</h4>
+              <p>Side-by-side: price · size<br>plan · yield · RERA</p>
+            </div>
+            <div class="arr-h purple" style="min-width:16px;max-width:28px"></div>
+            <div class="gate g-output">
+              <div class="gate-inner">
+                <div class="gate-diamond"></div>
+                <div class="gate-text">
+                  <span class="gnum">Gate 4</span>
+                  <span class="glabel">Proceed?</span>
+                </div>
+              </div>
+            </div>
+            <div style="flex:1"></div>
+          </div>
+
+          <!-- Branch from Gate 4 -->
+          <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1px 1fr;gap:16px;align-items:start">
+            <div>
+              <div style="font-size:9px;text-transform:uppercase;letter-spacing:0.1em;color:var(--teal);font-weight:500;margin-bottom:8px;padding-left:4px">↳ Yes — proceed</div>
+              <div style="background:#fff;border:1.5px solid var(--teal-mid);border-left:3px solid var(--teal);border-radius:8px;padding:12px 14px">
+                <div style="font-size:11px;font-weight:500;color:var(--black);margin-bottom:3px">Human handover — Earthz team</div>
+                <div style="font-size:10px;color:var(--grey1);font-weight:300;line-height:1.5">Buyer profile + conversation context passed to Earthz advisory team. Reference ID generated. Consultant contacts buyer within 4 hours.</div>
+              </div>
+            </div>
+            <div style="background:var(--grey3);align-self:stretch;margin-top:24px"></div>
+            <div>
+              <div style="font-size:9px;text-transform:uppercase;letter-spacing:0.1em;color:var(--grey1);font-weight:500;margin-bottom:8px;padding-left:4px">↳ No — close gracefully</div>
+              <div style="background:#fff;border:1.5px solid var(--grey3);border-left:3px solid #888;border-radius:8px;padding:12px 14px">
+                <div style="font-size:11px;font-weight:500;color:var(--black);margin-bottom:3px">Session closed</div>
+                <div style="font-size:10px;color:var(--grey1);font-weight:300;line-height:1.5">AI thanks the buyer, wishes them well. No data forwarded to team. Input disabled. Restart available for a new session.</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 2: GATE LOGIC -->
+  <div class="section">
+    <div class="sec-label">Section 02</div>
+    <div class="sec-title">Gate logic — pass, fail & ownership</div>
+    <div class="sec-rule"></div>
+    <div class="gates-grid">
+      <div class="gate-detail gd1">
+        <div class="gd-head">Gate 1 — Profile complete?</div>
+        <div class="gd-body">
+          <b>Pass</b>Profile structured, passed to AI layer.
+          <b>Fail</b>AI nudges buyer (up to 3 prompts). After that, Earthz team alerted.
+          <b>Owner</b>AI (auto)
+        </div>
+      </div>
+      <div class="gate-detail gd2">
+        <div class="gd-head">Gate 2 — Matches found?</div>
+        <div class="gd-body">
+          <b>Pass</b>Top 3 ranked shortlist generated and displayed.
+          <b>Fail</b>AI broadens parameters. If still insufficient, Earthz team alerted to review inventory gaps.
+          <b>Owner</b>AI + Earthz team
+        </div>
+      </div>
+      <div class="gate-detail gd3">
+        <div class="gd-head">Gate 3 — Data fresh?</div>
+        <div class="gd-body">
+          <b>Pass</b>Output generated from current Earthz database.
+          <b>Fail</b>Team alert sent. Output held or flagged indicative pending refresh.
+          <b>Owner</b>Earthz team
+        </div>
+      </div>
+      <div class="gate-detail gd4">
+        <div class="gd-head">Gate 4 — Proceed?</div>
+        <div class="gd-body">
+          <b>Yes</b>Context passed to Earthz team. Consultant follows up within 4 hours.
+          <b>No</b>Graceful close. Session ends. No data forwarded to team.
+          <b>Owner</b>Buyer → Earthz team
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: MULTI-SELECT LOGIC -->
+  <div class="section">
+    <div class="sec-label">Section 03</div>
+    <div class="sec-title">Multi-select filter logic</div>
+    <div class="sec-rule"></div>
+    <div class="sec-desc">Six intake questions support multiple selections. Each set of selected values acts as an AND filter — narrowing the eligible property pool before match scoring begins. The shortlist shows all active filters as tags visible to the buyer.</div>
+    <div class="ms-grid">
+      <div class="ms-card">
+        <div class="ms-label">Q6 — Configuration</div>
+        <h4>BHK type</h4>
+        <p>2 BHK, 3 BHK, 3.5/4 BHK can all be selected. All selected types stay eligible. Unselected types excluded from the match pool.</p>
+      </div>
+      <div class="ms-card">
+        <div class="ms-label">Q7 — Vastu</div>
+        <h4>Vastu requirements</h4>
+        <p>Specific facing direction and layout compliance can both be selected. Properties without matching orientation data deprioritised in scoring.</p>
+      </div>
+      <div class="ms-card">
+        <div class="ms-label">Q12 — Priority</div>
+        <h4>Decision priorities</h4>
+        <p>Up to 3 priorities selected. Each adds a weight multiplier to the corresponding attribute in the match scoring model.</p>
+      </div>
+      <div class="ms-card">
+        <div class="ms-label">Q13 — Return</div>
+        <h4>Investment outcome</h4>
+        <p>Rental yield and capital appreciation can both be selected. Properties scored on whichever metric applies — or both if both chosen.</p>
+      </div>
+      <div class="ms-card">
+        <div class="ms-label">Q15 — Concerns</div>
+        <h4>Non-negotiables</h4>
+        <p>Multiple concerns flagged simultaneously. Each flags the relevant risk attribute on matched properties, surfaced in the shortlist output.</p>
+      </div>
+      <div class="ms-card">
+        <div class="ms-label">Q17 — Floor & facing</div>
+        <h4>Physical preferences</h4>
+        <p>Facing direction and floor preference combined. East/north-east selections aligned with Vastu answers for a unified spatial filter.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: DATA DEPENDENCIES -->
+  <div class="section">
+    <div class="sec-label">Section 04</div>
+    <div class="sec-title">Data dependencies — what Earthz must provide</div>
+    <div class="sec-rule"></div>
+    <div class="dep-grid">
+      <div class="dep-card" style="border-top:3px solid var(--rust)">
+        <h4>Property inventory</h4>
+        <p>Unit list per project: BHK type, size, floor, tower, facing, availability. One active project to start.</p>
+        <div class="dep-status">Pending — immediate</div>
+      </div>
+      <div class="dep-card" style="border-top:3px solid var(--rust)">
+        <h4>Pricing & payment plans</h4>
+        <p>Base price per unit, current payment plan structure, any active offers or discounts available.</p>
+        <div class="dep-status">Pending — immediate</div>
+      </div>
+      <div class="dep-card" style="border-top:3px solid var(--rust)">
+        <h4>RERA details</h4>
+        <p>Registration number and current status per project. Required for Gate 2 hard filter logic.</p>
+        <div class="dep-status">Pending — immediate</div>
+      </div>
+      <div class="dep-card" style="border-top:3px solid var(--grey3)">
+        <h4>Buyer query examples</h4>
+        <p>5–10 real client questions. Calibrates AI response quality and tone. Email or voice note is fine.</p>
+        <div class="dep-status" style="background:var(--grey2);border-color:var(--grey3);color:var(--grey1)">Pending — week 1</div>
+      </div>
+      <div class="dep-card" style="border-top:3px solid var(--grey3)">
+        <h4>Interface preference</h4>
+        <p>Web chat or WhatsApp bot — preferred client-facing format. Two-minute decision required.</p>
+        <div class="dep-status" style="background:var(--grey2);border-color:var(--grey3);color:var(--grey1)">Pending — week 1</div>
+      </div>
+      <div class="dep-card" style="border-top:3px solid var(--grey3)">
+        <h4>Team member for testing</h4>
+        <p>One Earthz team member, 30 minutes in Week 2 to run through the intake flow and give feedback.</p>
+        <div class="dep-status" style="background:var(--grey2);border-color:var(--grey3);color:var(--grey1)">Pending — week 2</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="doc-footer">
+    <div>Amit Gupta &nbsp;·&nbsp; AI Strategy Consultant &nbsp;·&nbsp; PiP_AGI</div>
+    <div>Earthz Group &nbsp;·&nbsp; AI Discovery Platform &nbsp;·&nbsp; April 2026 &nbsp;·&nbsp; Confidential</div>
+  </div>
+
+</div>
+</body>
+</html>

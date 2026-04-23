@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Property Discovery — Gurugram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0E1210;--surface:#161A17;--surface2:#1C2219;
+  --gold:#C9A84C;--gold-dim:#8A6F30;--gold-pale:#2A2415;
+  --teal:#4A9E8A;--teal-dim:#2D6B5E;--teal-pale:#1A3830;
+  --blue:#3D7ABF;--blue-pale:#1A2A3A;
+  --text:#E8E4DA;--text-dim:#8A8880;--text-muted:#555550;
+  --border:#2A302A;--border-gold:#3A3020;
+}
+html,body{height:100%;background:#0A0D0B;display:flex;align-items:center;justify-content:center;font-family:'Jost',sans-serif}
+#app{width:100%;max-width:680px;height:100vh;max-height:800px;background:var(--bg);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 32px 80px rgba(0,0,0,0.6)}
+.ch{background:var(--surface);padding:18px 22px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.ch-mark{width:38px;height:38px;border-radius:8px;border:1px solid var(--gold-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ch-mark svg{width:18px;height:18px}
+.ch-info h3{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:500;color:var(--text);letter-spacing:0.04em}
+.ch-info p{font-size:11px;color:var(--text-dim);font-weight:300;margin-top:2px;letter-spacing:0.02em}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--teal);display:inline-block;margin-right:5px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.prog-wrap{background:var(--surface);height:2px;flex-shrink:0}
+.prog-fill{background:var(--gold);height:2px;transition:width 0.6s ease;width:0%}
+.msgs{flex:1;padding:22px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+.msgs::-webkit-scrollbar{width:3px}
+.msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.msg{display:flex;gap:10px;animation:fi 0.35s ease}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse}
+.av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:500;letter-spacing:0.05em;margin-top:2px}
+.av.bot{background:var(--surface2);border:1px solid var(--border-gold);color:var(--gold)}
+.av.usr{background:var(--teal-pale);border:1px solid var(--teal-dim);color:var(--teal)}
+.bub{border-radius:2px 12px 12px 12px;padding:14px 16px;max-width:84%;font-size:13.5px;line-height:1.7;color:var(--text)}
+.bub.bot{background:var(--surface);border:1px solid var(--border)}
+.bub.usr{background:var(--teal-pale);border:1px solid var(--teal-dim);border-radius:12px 2px 12px 12px}
+.step-tag{font-size:9px;text-transform:uppercase;letter-spacing:0.14em;color:var(--gold);font-weight:500;margin-bottom:6px}
+.multi-hint{font-size:10px;color:var(--text-muted);margin:6px 0 8px;letter-spacing:0.02em;font-style:italic}
+.qrs{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.qr{background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:'Jost',sans-serif;font-size:12px;font-weight:400;padding:8px 14px;border-radius:20px;cursor:pointer;transition:all 0.2s;letter-spacing:0.02em;line-height:1.3}
+.qr:hover:not(:disabled){border-color:var(--gold-dim);color:var(--gold);background:var(--gold-pale)}
+.qr.sel{border-color:var(--teal-dim);color:var(--teal);background:var(--teal-pale)}
+.qr:disabled{cursor:default;opacity:0.6}
+.confirm-btn{margin-top:12px;background:var(--gold-dim);border:1px solid var(--gold-dim);color:#E8E4DA;font-family:'Jost',sans-serif;font-size:12px;font-weight:500;padding:8px 20px;border-radius:8px;cursor:pointer;transition:background 0.2s;display:none;letter-spacing:0.03em}
+.confirm-btn:hover{background:var(--gold)}
+.prop-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:17px;margin-top:12px}
+.prop-card.p1{border-left:2px solid var(--gold)}
+.prop-card.p2{border-left:2px solid var(--teal)}
+.prop-card.p3{border-left:2px solid var(--blue)}
+.prop-rank{font-size:9px;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:5px;font-weight:500}
+.p1 .prop-rank{color:var(--gold)}.p2 .prop-rank{color:var(--teal)}.p3 .prop-rank{color:var(--blue)}
+.prop-name{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:500;color:var(--text);margin-bottom:2px}
+.prop-sub{font-size:11px;color:var(--text-dim);margin-bottom:11px;font-weight:300}
+.prop-row{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--border);font-size:12px}
+.prop-row span:first-child{color:var(--text-muted)}.prop-row span:last-child{color:var(--text)}
+.match-badge{font-size:10px;color:var(--teal);margin-top:9px;letter-spacing:0.03em}
+.filter-wrap{margin:8px 0 4px}
+.filter-label{font-size:9px;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:6px}
+.filter-tag{display:inline-block;background:var(--gold-pale);border:1px solid var(--border-gold);color:var(--gold);font-size:10px;padding:2px 9px;border-radius:10px;margin:2px 3px 2px 0;letter-spacing:0.02em}
+.handover-card{background:var(--surface2);border:1px solid var(--teal-dim);border-radius:10px;padding:22px;margin-top:8px;text-align:center}
+.handover-icon{width:36px;height:36px;border-radius:50%;background:var(--teal-pale);border:1px solid var(--teal-dim);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.handover-icon svg{width:16px;height:16px}
+.handover-card h4{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--text);margin-bottom:8px;font-weight:500}
+.handover-card p{font-size:12.5px;color:var(--text-dim);line-height:1.7}
+.ref-badge{display:inline-block;margin-top:14px;background:var(--teal-pale);border:1px solid var(--teal-dim);color:var(--teal);font-size:11px;padding:6px 16px;border-radius:6px;letter-spacing:0.05em;font-weight:500}
+.close-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:22px;margin-top:8px;text-align:center}
+.close-card h4{font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--text);margin-bottom:8px;font-weight:500}
+.close-card p{font-size:12.5px;color:var(--text-dim);line-height:1.7}
+.typing span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--text-muted);margin:0 2px;animation:bo 1.3s infinite}
+.typing span:nth-child(2){animation-delay:.22s}.typing span:nth-child(3){animation-delay:.44s}
+@keyframes bo{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.input-area{padding:14px 18px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;background:var(--surface);flex-shrink:0}
+.inp{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-family:'Jost',sans-serif;font-size:13px;color:var(--text);outline:none;transition:border-color 0.2s}
+.inp::placeholder{color:var(--text-muted)}.inp:focus{border-color:var(--gold-dim)}
+.inp:disabled{opacity:0.4;cursor:not-allowed}
+.send-btn{width:38px;height:38px;background:var(--gold-dim);border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.2s}
+.send-btn:hover{background:var(--gold)}
+.rst-btn{background:none;border:1px solid var(--border);font-family:'Jost',sans-serif;font-size:11px;color:var(--text-muted);padding:5px 11px;border-radius:6px;cursor:pointer;transition:all 0.2s;flex-shrink:0}
+.rst-btn:hover{border-color:var(--gold-dim);color:var(--gold)}
+.footer-note{text-align:center;padding:8px;font-size:10px;color:var(--text-muted);font-weight:300;letter-spacing:0.03em;background:var(--bg);flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="ch">
+    <div class="ch-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </div>
+    <div class="ch-info">
+      <h3>Property Discovery</h3>
+      <p><span class="live-dot"></span>Gurugram — Golf Course Extension Road</p>
+    </div>
+    <button class="rst-btn" onclick="restartChat()">↺ restart</button>
+  </div>
+  <div class="prog-wrap"><div class="prog-fill" id="pf"></div></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="input-area">
+    <input class="inp" id="ui" placeholder="Type your answer…" onkeydown="if(event.key==='Enter')sendMsg()"/>
+    <button class="send-btn" onclick="sendMsg()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E8E4DA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+  <div class="footer-note">Powered by PiP_AGI &nbsp;·&nbsp; Confidential prototype</div>
+</div>
+
+<script>
+const Qs = [
+  { step:"Intent", text:"Welcome.\n\nI'm here to help you find the right property — without the back and forth. A few questions and I'll have something worth your time.\n\nAre you looking to invest, or is this for personal use?", type:"quick", opts:["Investment","Personal use — self-occupy","Both","Exploring options"] },
+  { step:"Buyer profile", text:"Are you based in India, or are you an NRI?", type:"quick", opts:["Based in India","NRI — looking to invest","NRI — planning to return","Indian resident abroad"] },
+  { step:"Budget", text:"What's the budget range you're working with?", type:"quick", opts:["₹1–2 Cr","₹2–4 Cr","₹4–7 Cr","₹7 Cr+"] },
+  { step:"Funding", text:"How are you planning to fund this?", type:"quick", opts:["Full cash","Home loan — pre-approved","Home loan — yet to apply","Part cash, part loan"] },
+  { step:"Existing property", text:"Do you own a property you may sell to fund this purchase?", type:"quick", opts:["Yes — will sell first","Yes — but not selling","No existing property","Undecided"] },
+  { step:"Configuration", text:"What size and configuration are you considering?", type:"multi", hint:"Select all that apply", opts:["2 BHK","3 BHK","3.5 / 4 BHK","Open to options"] },
+  { step:"Vastu", text:"Is Vastu compliance important for this property?", type:"multi", hint:"Select all that apply", opts:["East / north-east facing","Vastu-compliant layout","Not a concern","Would like guidance on this"] },
+  { step:"Location", text:"Any specific location anchor — office, school, family, or a corridor that matters to you?", type:"text", placeholder:"e.g. near SPR Corridor, Sector 70, close to Shri Ram School Sector 14…" },
+  { step:"Timeline", text:"When are you looking to close or take possession?", type:"quick", opts:["Within 6 months","6–12 months","1–2 years","Right deal — any timeline"] },
+  { step:"Developer trust", text:"How important is the developer's past delivery track record?", type:"quick", opts:["Top priority — proven developers only","Important but flexible","Open to newer developers if priced right","Not a major concern"] },
+  { step:"RERA", text:"Does RERA registration factor into your decision?", type:"quick", opts:["Mandatory — only RERA registered","Aware, but flexible","Not familiar — would like to understand","Not a concern"] },
+  { step:"Priority", text:"What matters most to you? Select your top priorities.", type:"multi", hint:"Select up to 3", opts:["Location & connectivity","Developer brand & track record","Price & payment flexibility","Lifestyle & amenities","Vastu compliance"] },
+  { step:"Return", text:"If this has an investment angle — what outcome are you hoping for?", type:"multi", hint:"Select all that apply", opts:["Rental income (monthly yield)","Capital appreciation","Both","Not primarily investment"] },
+  { step:"Stage", text:"Under-construction, or ready possession?", type:"quick", opts:["Ready to move only","Under construction fine","Completing within 2 years","No preference"] },
+  { step:"Concerns", text:"Any non-negotiables or concerns? Select all that apply.", type:"multi", hint:"Select all that apply", opts:["Delayed possession risk","Resale liquidity","Loan eligibility","Gated community / security","Parking availability","None specific"] },
+  { step:"Household", text:"Who will be living here — and is anyone else part of the decision?", type:"quick", opts:["Just me","Self + partner","Family with children","Joint decision — parents involved"] },
+  { step:"Floor & facing", text:"Floor or facing preference?", type:"multi", hint:"Select all that apply", opts:["East / north-east facing (Vastu)","High floor with views","Lower floors preferred","Corner unit preferred","No preference"] },
+  { step:"Parking", text:"How many covered car bays do you need?", type:"quick", opts:["1","2","3 or more","Not a priority"] },
+  { step:"Research", text:"Have you already looked at any projects?", type:"quick", opts:["Yes — a few shortlisted","Browsed, nothing specific","Starting completely fresh","Visited some — wasn't convinced"] },
+  { step:"Decision style", text:"Last one — how do you typically make a significant purchase?", type:"quick", opts:["Compare a few options closely","Go with instinct when it feels right","Need time and data","Decide quickly if the deal is right"] }
+];
+
+const PROPS = [
+  { cls:"p1", rank:"Best match", name:"Signature Global City 63A", sub:"3 BHK Luxury Residences · Golf Course Ext Road",
+    rows:[["Price range","₹3.2 – 4.1 Cr"],["Size","1,650 – 2,050 sq.ft"],["Developer","Signature Global"],["RERA","Registered — HRERA"],["Possession","Dec 2026"],["Facing","East & North-East units available"],["Returns","~4.2% projected rental yield"]], score:"94% profile alignment" },
+  { cls:"p2", rank:"High appreciation", name:"Sobha City Sector 108", sub:"3 BHK Premium · Ready to move",
+    rows:[["Price range","₹3.8 – 5.2 Cr"],["Size","1,880 – 2,400 sq.ft"],["Developer","Sobha Ltd"],["RERA","Registered — HRERA"],["Possession","Ready to move"],["Facing","Multiple orientations available"],["Returns","~3.8% yield · strong capital upside"]], score:"87% profile alignment" },
+  { cls:"p3", rank:"Trophy asset", name:"M3M Golf Hills Sector 79", sub:"3.5 BHK · Golf View · North-East facing available",
+    rows:[["Price range","₹4.8 – 6.5 Cr"],["Size","2,200 – 2,950 sq.ft"],["Developer","M3M India"],["RERA","Registered — HRERA"],["Possession","Mar 2027"],["Facing","North-East golf view units"],["Returns","~3.5% yield · landmark positioning"]], score:"81% profile alignment" }
+];
+
+let step=0, answers={}, selectedMulti=[], awaitingHandover=false, chatClosed=false;
+let confirmBtnId = 0;
+
+function addMsg(html, isUser=false) {
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div'); d.className='msg'+(isUser?' user':'');
+  const av=document.createElement('div'); av.className='av '+(isUser?'usr':'bot'); av.textContent=isUser?'You':'A';
+  const b=document.createElement('div'); b.className='bub '+(isUser?'usr':'bot'); b.innerHTML=html;
+  d.appendChild(av); d.appendChild(b); m.appendChild(d); m.scrollTop=m.scrollHeight;
+  return b;
+}
+
+function showTyping() {
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div'); d.className='msg'; d.id='typ';
+  const av=document.createElement('div'); av.className='av bot'; av.textContent='A';
+  const b=document.createElement('div'); b.className='bub bot typing';
+  b.innerHTML='<span></span><span></span><span></span>';
+  d.appendChild(av); d.appendChild(b); m.appendChild(d); m.scrollTop=m.scrollHeight;
+}
+
+function removeTyping() { const t=document.getElementById('typ'); if(t) t.remove(); }
+
+function updateProg() {
+  document.getElementById('pf').style.width=Math.min(100,Math.round((step/Qs.length)*100))+'%';
+}
+
+function askQ(q) {
+  updateProg(); selectedMulti=[];
+  let h='';
+  if(q.step) h+=`<div class="step-tag">${q.step}</div>`;
+  h+=q.text.replace(/\n/g,'<br>');
+
+  if(q.type==='quick') {
+    h+='<div class="qrs">'+q.opts.map(o=>`<button class="qr" onclick="pick('${o.replace(/'/g,"\\'")}',this)">${o}</button>`).join('')+'</div>';
+  } else if(q.type==='multi') {
+    confirmBtnId++;
+    const cbId='cb-'+confirmBtnId;
+    const qrId='qrs-'+confirmBtnId;
+    h+=`<div class="multi-hint">${q.hint||'Select all that apply'}</div>`;
+    h+=`<div class="qrs" id="${qrId}">`+q.opts.map(o=>`<button class="qr" onclick="toggleMulti('${o.replace(/'/g,"\\'")}',this,'${cbId}')">${o}</button>`).join('')+'</div>';
+    h+=`<button class="confirm-btn" id="${cbId}" onclick="confirmMulti('${qrId}','${cbId}')">Confirm selection</button>`;
+  }
+  document.getElementById('ui').placeholder=q.placeholder||(q.type==='text'?'Type your answer…':'Or type below…');
+  addMsg(h);
+}
+
+function toggleMulti(val, btn, cbId) {
+  const idx=selectedMulti.indexOf(val);
+  if(idx===-1){ selectedMulti.push(val); btn.classList.add('sel'); }
+  else{ selectedMulti.splice(idx,1); btn.classList.remove('sel'); }
+  const cb=document.getElementById(cbId);
+  if(cb) cb.style.display=selectedMulti.length>0?'inline-block':'none';
+}
+
+function confirmMulti(qrId, cbId) {
+  if(selectedMulti.length===0) return;
+  const val=selectedMulti.join(', ');
+  document.querySelectorAll('#'+qrId+' .qr').forEach(b=>b.disabled=true);
+  const cb=document.getElementById(cbId); if(cb) cb.style.display='none';
+  addMsg(val,true); recordAns(val);
+}
+
+function pick(val,btn) {
+  btn.closest('.qrs').querySelectorAll('.qr').forEach(b=>b.disabled=true);
+  btn.classList.add('sel'); recordAns(val);
+}
+
+function sendMsg() {
+  if(chatClosed) return;
+  const inp=document.getElementById('ui');
+  const val=inp.value.trim(); if(!val) return;
+  inp.value=''; addMsg(val,true);
+  if(awaitingHandover){ handleHandoverResponse(val); return; }
+  recordAns(val);
+}
+
+function handleHandoverResponse(val) {
+  const lower=val.toLowerCase();
+  const isYes=/yes|sure|please|ok|connect|consultant|visit|compare|details|absolutely|want|go ahead|proceed|call|yes please/.test(lower);
+  awaitingHandover=false;
+  showTyping();
+  setTimeout(()=>{ removeTyping(); isYes?showHandover():showClose(); }, 950);
+}
+
+function recordAns(val) {
+  if(step<Qs.length) answers[Qs[step].step]=val;
+  step++; updateProg();
+  showTyping();
+  setTimeout(()=>{ removeTyping(); if(step<Qs.length) askQ(Qs[step]); else showShortlist(); }, 900);
+}
+
+function buildFilters() {
+  const tags=[];
+  if(answers['Budget']) tags.push(answers['Budget']);
+  if(answers['Configuration']) answers['Configuration'].split(', ').forEach(v=>{ if(v!=='Open to options') tags.push(v); });
+  if(answers['Vastu'] && !answers['Vastu'].includes('Not a concern')) tags.push('Vastu req.');
+  if(answers['Stage'] && answers['Stage']!=='No preference') tags.push(answers['Stage']);
+  if(answers['RERA'] && answers['RERA'].includes('Mandatory')) tags.push('RERA only');
+  if(answers['Priority']) answers['Priority'].split(', ').slice(0,2).forEach(v=>{ if(v.length<22) tags.push(v); });
+  if(answers['Concerns']) answers['Concerns'].split(', ').filter(v=>v!=='None specific').slice(0,2).forEach(v=>tags.push(v));
+  return tags;
+}
+
+function showShortlist() {
+  document.getElementById('pf').style.width='100%';
+  const tags=buildFilters();
+  const filterHtml=tags.length?`<div class="filter-wrap"><div class="filter-label">Filters applied to your shortlist</div>${tags.map(t=>`<span class="filter-tag">${t}</span>`).join('')}</div>`:'';
+  addMsg(`Thank you — I have a clear picture of what you're looking for.<br><br>${filterHtml}<br>Here are your three best-matched properties on Golf Course Extension Road.`);
+
+  setTimeout(()=>{
+    let h='';
+    PROPS.forEach(p=>{
+      h+=`<div class="prop-card ${p.cls}"><div class="prop-rank">${p.rank}</div><div class="prop-name">${p.name}</div><div class="prop-sub">${p.sub}</div>${p.rows.map(([l,v])=>`<div class="prop-row"><span>${l}</span><span>${v}</span></div>`).join('')}<div class="match-badge">● ${p.score}</div></div>`;
+    });
+    addMsg(h);
+    setTimeout(()=>{
+      awaitingHandover=true;
+      addMsg('Would you like to go further — a side-by-side comparison, payment plan details, or a call with our consultant to discuss next steps?');
+      document.getElementById('ui').placeholder='Type yes to connect with our team, or no to close…';
+    },700);
+  },700);
+}
+
+function showHandover() {
+  const refId='EGX-'+Math.floor(1000+Math.random()*9000);
+  addMsg(`<div class="handover-card">
+    <div class="handover-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#4A9E8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <h4>A consultant will be in touch shortly</h4>
+    <p>Your profile and shortlist have been shared with the Earthz advisory team.<br><br>A consultant will reach out within 4 business hours to discuss your shortlist, walk you through payment plan options, or schedule a site visit at a time that suits you.</p>
+    <div class="ref-badge">Reference &nbsp;·&nbsp; ${refId}</div>
+  </div>`);
+  document.getElementById('ui').disabled=true;
+  document.getElementById('ui').placeholder='Our team will reach out shortly.';
+  chatClosed=true;
+}
+
+function showClose() {
+  addMsg(`<div class="close-card">
+    <h4>Thank you for your time</h4>
+    <p>We hope you find exactly what you're looking for. The Gurugram market moves quickly — if you'd like to revisit any of these properties or explore new options, we're here whenever you're ready.<br><br>Wishing you the very best with your search.</p>
+  </div>`);
+  document.getElementById('ui').disabled=true;
+  document.getElementById('ui').placeholder='Chat session closed. Restart to begin again.';
+  chatClosed=true;
+}
+
+function restartChat() {
+  step=0; answers={}; selectedMulti=[]; awaitingHandover=false; chatClosed=false; confirmBtnId=0;
+  document.getElementById('msgs').innerHTML='';
+  document.getElementById('pf').style.width='0%';
+  const inp=document.getElementById('ui'); inp.value=''; inp.disabled=false;
+  inp.placeholder='Type your answer…';
+  setTimeout(()=>askQ(Qs[0]),200);
+}
+
+restartChat();
+</script>
+</body>
+</html>
